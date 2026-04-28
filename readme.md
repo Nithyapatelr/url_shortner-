@@ -4,9 +4,6 @@
 
 This project focuses on **scalability, performance, resilience, and clean architecture**, demonstrating how real backend systems are built for high availability.
 
-## 🌍 Live Demo
-Swagger UI: [http://ec2-13-219-183-180.compute-1.amazonaws.com:8080/swagger-ui/index.html](http://ec2-13-219-183-180.compute-1.amazonaws.com:8080/swagger-ui/index.html)
-
 ---
 
 ## 🚀 Features
@@ -33,6 +30,7 @@ Swagger UI: [http://ec2-13-219-183-180.compute-1.amazonaws.com:8080/swagger-ui/i
 ## 🏗️ System Architecture
 
 ### High-Level Flow
+
 ```mermaid
 graph TD
     Client[Client] --> LB[Load Balancer]
@@ -47,25 +45,33 @@ graph TD
 ### Core Design Principles
 
 #### 1️⃣ Stateless Application Layer
+
 The application servers are completely stateless (no session or in-memory state). This allows the application to be horizontally scaled simply by adding more instances behind the load balancer.
 
 #### 2️⃣ Distributed ID Generation
+
 In-memory counters fail in distributed systems, and UUIDs are too long for short URLs.
+
 - **Approach:** `Redis INCR` → Numeric ID → Base62 Encoding → Short Code
 - **Benefits:** Restart-safe, globally unique across multiple app instances, and yields short, URL-friendly strings.
 
 #### 3️⃣ Database Horizontal Scaling (Sharding)
+
 To prevent a single MySQL instance from becoming a bottleneck, the database is horizontally scaled using sharding.
+
 - **Shard Key:** `shortCode`
 - **Routing Strategy:** `shardId = abs(hash(shortCode)) % N`
 - **Implementation:** Spring Data JPA was intentionally avoided in favor of `JdbcTemplate` to maintain full control over the shard routing at the application layer. Each shard is an independent MySQL instance with an identical schema. This mirrors how sharded systems are implemented in real production environments.
 
 #### 4️⃣ Caching Strategy
+
 Optimized for a read-heavy workload using the **Cache-Aside Pattern**.
+
 - **Key:** `shortCode → longUrl`
 - **Flow:** `GET /{shortCode}` → Redis (Hit? Redirect) → (Miss?) MySQL → Redis → Redirect
 
 #### 5️⃣ Resilience & Rate Limiting
+
 - **Rate Limiting:** Applied to `POST /shorten` using a Redis-backed sliding window to throttle requests by IP, returning HTTP `429 Too Many Requests` when exceeded.
 - **Fail-Open Strategy:** Redis is treated as an optimization layer, not a single point of failure. If Redis is unavailable, requests fail-open and fall back to MySQL, ensuring the application remains available (Availability over optimization).
 
@@ -88,6 +94,7 @@ Optimized for a read-heavy workload using the **Cache-Aside Pattern**.
 ## 📌 Project Status
 
 **Completed (v1):**
+
 - ✅ Core functionality
 - ✅ Scalability
 - ✅ Safety
@@ -97,7 +104,3 @@ Optimized for a read-heavy workload using the **Cache-Aside Pattern**.
 The project is **feature-complete and interview-ready**.
 
 ---
-
-## 📄 License
-
-This project is for learning and demonstration purposes.
